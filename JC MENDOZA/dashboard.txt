@@ -1,0 +1,245 @@
+import 'package:flutter/material.dart';
+
+void main() {
+  runApp(const StudentManagementApp());
+}
+
+class StudentManagementApp extends StatelessWidget {
+  const StudentManagementApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Student Management',
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
+      ),
+      home: const StudentListScreen(),
+    );
+  }
+}
+
+class Student {
+  String id;
+  String name;
+  String course;
+  String yearLevel;
+
+  Student({
+    required this.id,
+    required this.name,
+    required this.course,
+    required this.yearLevel,
+  });
+}
+
+class StudentListScreen extends StatefulWidget {
+  const StudentListScreen({super.key});
+
+  @override
+  State<StudentListScreen> createState() => _StudentListScreenState();
+}
+
+class _StudentListScreenState extends State<StudentListScreen> {
+  final List<Student> _students = [];
+
+  void _addStudent(Student student) {
+    setState(() {
+      _students.add(student);
+    });
+  }
+
+  void _updateStudent(int index, Student updatedStudent) {
+    setState(() {
+      _students[index] = updatedStudent;
+    });
+  }
+
+  void _deleteStudent(int index) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text("Delete Student"),
+        content: const Text("Are you sure you want to delete this student?"),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("Cancel"),
+          ),
+          TextButton(
+            onPressed: () {
+              setState(() {
+                _students.removeAt(index);
+              });
+              Navigator.pop(context);
+            },
+            child: const Text("Delete"),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _navigateToAddEditScreen({Student? student, int? index}) async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AddEditStudentScreen(student: student),
+      ),
+    );
+
+    if (result != null && result is Student) {
+      if (student == null) {
+        _addStudent(result);
+      } else {
+        _updateStudent(index!, result);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text("Student Management"),
+        centerTitle: true,
+      ),
+      body: _students.isEmpty
+          ? const Center(child: Text("No students added yet."))
+          : ListView.builder(
+              itemCount: _students.length,
+              itemBuilder: (context, index) {
+                final student = _students[index];
+                return Card(
+                  margin: const EdgeInsets.symmetric(
+                      horizontal: 10, vertical: 5),
+                  child: ListTile(
+                    title: Text(student.name),
+                    subtitle: Text("ID: ${student.id}"),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.edit, color: Colors.blue),
+                          onPressed: () => _navigateToAddEditScreen(
+                            student: student,
+                            index: index,
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.delete, color: Colors.red),
+                          onPressed: () => _deleteStudent(index),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => _navigateToAddEditScreen(),
+        child: const Icon(Icons.add),
+      ),
+    );
+  }
+}
+
+class AddEditStudentScreen extends StatefulWidget {
+  final Student? student;
+
+  const AddEditStudentScreen({super.key, this.student});
+
+  @override
+  State<AddEditStudentScreen> createState() =>
+      _AddEditStudentScreenState();
+}
+
+class _AddEditStudentScreenState extends State<AddEditStudentScreen> {
+  final _formKey = GlobalKey<FormState>();
+
+  late TextEditingController _idController;
+  late TextEditingController _nameController;
+  late TextEditingController _courseController;
+  late TextEditingController _yearLevelController;
+
+  @override
+  void initState() {
+    super.initState();
+    _idController =
+        TextEditingController(text: widget.student?.id ?? "");
+    _nameController =
+        TextEditingController(text: widget.student?.name ?? "");
+    _courseController =
+        TextEditingController(text: widget.student?.course ?? "");
+    _yearLevelController =
+        TextEditingController(text: widget.student?.yearLevel ?? "");
+  }
+
+  void _saveStudent() {
+    if (_formKey.currentState!.validate()) {
+      final student = Student(
+        id: _idController.text,
+        name: _nameController.text,
+        course: _courseController.text,
+        yearLevel: _yearLevelController.text,
+      );
+
+      Navigator.pop(context, student);
+    }
+  }
+
+
+  Widget build(BuildContext context) {
+    final isEditing = widget.student != null;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(isEditing ? "Edit Student" : "Add Student"),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Form(
+          key: _formKey,
+          child: ListView(
+            children: [
+              TextFormField(
+                controller: _idController,
+                decoration:
+                    const InputDecoration(labelText: "Student ID"),
+                validator: (value) =>
+                    value!.isEmpty ? "Enter Student ID" : null,
+              ),
+              TextFormField(
+                controller: _nameController,
+                decoration:
+                    const InputDecoration(labelText: "Name"),
+                validator: (value) =>
+                    value!.isEmpty ? "Enter Name" : null,
+              ),
+              TextFormField(
+                controller: _courseController,
+                decoration:
+                    const InputDecoration(labelText: "Course"),
+                validator: (value) =>
+                    value!.isEmpty ? "Enter Course" : null,
+              ),
+              TextFormField(
+                controller: _yearLevelController,
+                decoration:
+                    const InputDecoration(labelText: "Year Level"),
+                validator: (value) =>
+                    value!.isEmpty ? "Enter Year Level" : null,
+              ),
+              const SizedBox(height: 20),
+              ElevatedButton(
+                onPressed: _saveStudent,
+                child: Text(isEditing ? "Update" : "Save"),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
